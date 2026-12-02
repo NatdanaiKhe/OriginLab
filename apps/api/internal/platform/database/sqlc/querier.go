@@ -14,13 +14,14 @@ type Querier interface {
 	CountProducts(ctx context.Context, arg CountProductsParams) (int64, error)
 	CreateCategory(ctx context.Context, arg CreateCategoryParams) (CreateCategoryRow, error)
 	CreateProduct(ctx context.Context, arg CreateProductParams) (CreateProductRow, error)
-	DeleteCategory(ctx context.Context, id int32) error
-	DeleteProduct(ctx context.Context, id uuid.UUID) error
+	DeleteCategory(ctx context.Context, id int32) (int64, error)
+	DeleteProduct(ctx context.Context, id uuid.UUID) (int64, error)
 	GetCategory(ctx context.Context, id int32) (GetCategoryRow, error)
-	GetProduct(ctx context.Context, id uuid.UUID) (Product, error)
+	GetProduct(ctx context.Context, id uuid.UUID) (GetProductRow, error)
 	ListCategories(ctx context.Context, arg ListCategoriesParams) ([]ListCategoriesRow, error)
 	ListProducts(ctx context.Context, arg ListProductsParams) ([]ListProductsRow, error)
-	UpdateCategory(ctx context.Context, arg UpdateCategoryParams) error
+	UpdateCategory(ctx context.Context, arg UpdateCategoryParams) (int64, error)
+	UpdateProduct(ctx context.Context, arg UpdateProductParams) (UpdateProductRow, error)
 }
 
 var _ Querier = (*Queries)(nil)
