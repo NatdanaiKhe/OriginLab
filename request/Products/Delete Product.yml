@@ -1,0 +1,20 @@
+info:
+  name: Delete Product
+  type: http
+  seq: 5
+
+http:
+  method: DELETE
+  url: "{{ENDPOINT}}/api/v1/products/:id"
+  params:
+    - name: id
+      value: 4ff191b7-10fc-4782-a9f2-a60796a019a5
+      type: path
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

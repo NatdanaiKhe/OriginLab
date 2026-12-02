@@ -1,0 +1,23 @@
+info:
+  name: Create Category
+  type: http
+  seq: 3
+
+http:
+  method: POST
+  url: "{{ENDPOINT}}/api/v1/categories"
+  body:
+    type: json
+    data: |-
+      {
+        "name": "Electronics",
+        "description": "Electronic devices and accessories"
+      }
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

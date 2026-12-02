@@ -1,0 +1,27 @@
+info:
+  name: Create Product
+  type: http
+  seq: 3
+
+http:
+  method: POST
+  url: "{{ENDPOINT}}/api/v1/products"
+  body:
+    type: json
+    data: |-
+      {
+        "name": "Wireless Mouse",
+        "description": "Ergonomic wireless mouse",
+        "price": 990,
+        "stock_on_hand": 15,
+        "image_url": "https://cdn.example.com/mouse.png",
+        "category_id": 1
+      }
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false
