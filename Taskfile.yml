@@ -64,3 +64,9 @@ tasks:
     dir: apps/api
     cmds:
       - sqlc generate
+
+  seed:
+    desc: Seed database with sample coffee categories and products
+    dir: apps/api
+    cmds:
+      - go run ./cmd/seed
