@@ -5,6 +5,8 @@
 package sqlc
 
 import (
+	"time"
+
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgtype"
 )
@@ -12,21 +14,21 @@ import (
 type Product struct {
 	ID          uuid.UUID
 	Name        string
-	Description pgtype.Text
+	Description *string
 	Price       int32
 	StockOnHand int32
-	ImageUrl    pgtype.Text
+	ImageUrl    *string
 	IsActive    bool
-	CreatedAt   pgtype.Timestamptz
-	UpdatedAt   pgtype.Timestamptz
-	CategoryID  pgtype.Int4
+	CreatedAt   time.Time
+	UpdatedAt   time.Time
+	CategoryID  *int32
 }
 
 type ProductCategory struct {
 	ID          int32
 	Name        string
-	Active      pgtype.Bool
-	Description pgtype.Text
+	IsActive    bool
+	Description *string
 	CreatedAt   pgtype.Timestamp
 	UpdatedAt   pgtype.Timestamp
 }

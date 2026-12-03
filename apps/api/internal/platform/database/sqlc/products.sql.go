@@ -7,9 +7,9 @@ package sqlc
 
 import (
 	"context"
+	"time"
 
 	"github.com/google/uuid"
-	"github.com/jackc/pgx/v5/pgtype"
 )
 
 const countProducts = `-- name: CountProducts :one
@@ -25,8 +25,8 @@ WHERE is_active
 `
 
 type CountProductsParams struct {
-	CategoryID pgtype.Int4
-	Search     pgtype.Text
+	CategoryID *int32
+	Search     *string
 }
 
 func (q *Queries) CountProducts(ctx context.Context, arg CountProductsParams) (int64, error) {
@@ -37,35 +37,30 @@ func (q *Queries) CountProducts(ctx context.Context, arg CountProductsParams) (i
 }
 
 const createProduct = `-- name: CreateProduct :one
-INSERT INTO products (name, description, price, stock_on_hand, image_url,category_id)
-VALUES ($1::text, 
-        $2::text, 
-        $3::numeric, 
-        $4::int, 
-        $5::text,
-        $6::int)
+INSERT INTO products (name, description, price, stock_on_hand, image_url, category_id)
+VALUES ($1, $2, $3, $4, $5, $6)
 RETURNING id, name, description, price, stock_on_hand, image_url, category_id, created_at, updated_at
 `
 
 type CreateProductParams struct {
-	Name        pgtype.Text
-	Description pgtype.Text
-	Price       pgtype.Numeric
-	StockOnHand pgtype.Int4
-	ImageUrl    pgtype.Text
-	CategoryID  pgtype.Int4
+	Name        string
+	Description *string
+	Price       int32
+	StockOnHand int32
+	ImageUrl    *string
+	CategoryID  *int32
 }
 
 type CreateProductRow struct {
 	ID          uuid.UUID
 	Name        string
-	Description pgtype.Text
+	Description *string
 	Price       int32
 	StockOnHand int32
-	ImageUrl    pgtype.Text
-	CategoryID  pgtype.Int4
-	CreatedAt   pgtype.Timestamptz
-	UpdatedAt   pgtype.Timestamptz
+	ImageUrl    *string
+	CategoryID  *int32
+	CreatedAt   time.Time
+	UpdatedAt   time.Time
 }
 
 func (q *Queries) CreateProduct(ctx context.Context, arg CreateProductParams) (CreateProductRow, error) {
@@ -92,26 +87,57 @@ func (q *Queries) CreateProduct(ctx context.Context, arg CreateProductParams) (C
 	return i, err
 }
 
-const deleteProduct = `-- name: DeleteProduct :exec
-UPDATE products SET is_active = false
-WHERE id = $1
-`
-
-func (q *Queries) DeleteProduct(ctx context.Context, id uuid.UUID) error {
-	_, err := q.db.Exec(ctx, deleteProduct, id)
-	return err
-}
-
-const getProduct = `-- name: GetProduct :one
-SELECT id, name, description, price, stock_on_hand, image_url, is_active, created_at, updated_at, category_id
-FROM products
+const deleteProduct = `-- name: DeleteProduct :execrows
+UPDATE products
+SET is_active = false, updated_at = now()
 WHERE id = $1
   AND is_active
 `
 
-func (q *Queries) GetProduct(ctx context.Context, id uuid.UUID) (Product, error) {
+func (q *Queries) DeleteProduct(ctx context.Context, id uuid.UUID) (int64, error) {
+	result, err := q.db.Exec(ctx, deleteProduct, id)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const getProduct = `-- name: GetProduct :one
+SELECT
+  p.id,
+  p.name,
+  p.description,
+  p.price,
+  p.stock_on_hand,
+  p.image_url,
+  p.category_id,
+  pc.name AS category_name,
+  p.is_active,
+  p.created_at,
+  p.updated_at
+FROM products p
+LEFT JOIN product_categories pc ON pc.id = p.category_id
+WHERE p.id = $1
+  AND p.is_active
+`
+
+type GetProductRow struct {
+	ID           uuid.UUID
+	Name         string
+	Description  *string
+	Price        int32
+	StockOnHand  int32
+	ImageUrl     *string
+	CategoryID   *int32
+	CategoryName *string
+	IsActive     bool
+	CreatedAt    time.Time
+	UpdatedAt    time.Time
+}
+
+func (q *Queries) GetProduct(ctx context.Context, id uuid.UUID) (GetProductRow, error) {
 	row := q.db.QueryRow(ctx, getProduct, id)
-	var i Product
+	var i GetProductRow
 	err := row.Scan(
 		&i.ID,
 		&i.Name,
@@ -119,10 +145,11 @@ func (q *Queries) GetProduct(ctx context.Context, id uuid.UUID) (Product, error)
 		&i.Price,
 		&i.StockOnHand,
 		&i.ImageUrl,
+		&i.CategoryID,
+		&i.CategoryName,
 		&i.IsActive,
 		&i.CreatedAt,
 		&i.UpdatedAt,
-		&i.CategoryID,
 	)
 	return i, err
 }
@@ -134,6 +161,8 @@ SELECT
   p.description,
   p.price,
   p.category_id,
+  p.stock_on_hand,
+  p.image_url,
   pc.name AS category_name,
   p.created_at,
   p.updated_at
@@ -153,19 +182,21 @@ LIMIT $1 OFFSET $2
 type ListProductsParams struct {
 	Limit      int32
 	Offset     int32
-	CategoryID pgtype.Int4
-	Search     pgtype.Text
+	CategoryID *int32
+	Search     *string
 }
 
 type ListProductsRow struct {
 	ID           uuid.UUID
 	Name         string
-	Description  pgtype.Text
+	Description  *string
 	Price        int32
-	CategoryID   pgtype.Int4
-	CategoryName pgtype.Text
-	CreatedAt    pgtype.Timestamptz
-	UpdatedAt    pgtype.Timestamptz
+	CategoryID   *int32
+	StockOnHand  int32
+	ImageUrl     *string
+	CategoryName *string
+	CreatedAt    time.Time
+	UpdatedAt    time.Time
 }
 
 func (q *Queries) ListProducts(ctx context.Context, arg ListProductsParams) ([]ListProductsRow, error) {
@@ -188,6 +219,8 @@ func (q *Queries) ListProducts(ctx context.Context, arg ListProductsParams) ([]L
 			&i.Description,
 			&i.Price,
 			&i.CategoryID,
+			&i.StockOnHand,
+			&i.ImageUrl,
 			&i.CategoryName,
 			&i.CreatedAt,
 			&i.UpdatedAt,
@@ -200,4 +233,65 @@ func (q *Queries) ListProducts(ctx context.Context, arg ListProductsParams) ([]L
 		return nil, err
 	}
 	return items, nil
+}
+
+const updateProduct = `-- name: UpdateProduct :one
+UPDATE products
+SET name = $2,
+    description = $3,
+    price = $4,
+    stock_on_hand = $5,
+    image_url = $6,
+    category_id = $7,
+    updated_at = now()
+WHERE id = $1
+  AND is_active
+RETURNING id, name, description, price, stock_on_hand, image_url, category_id, created_at, updated_at
+`
+
+type UpdateProductParams struct {
+	ID          uuid.UUID
+	Name        string
+	Description *string
+	Price       int32
+	StockOnHand int32
+	ImageUrl    *string
+	CategoryID  *int32
+}
+
+type UpdateProductRow struct {
+	ID          uuid.UUID
+	Name        string
+	Description *string
+	Price       int32
+	StockOnHand int32
+	ImageUrl    *string
+	CategoryID  *int32
+	CreatedAt   time.Time
+	UpdatedAt   time.Time
+}
+
+func (q *Queries) UpdateProduct(ctx context.Context, arg UpdateProductParams) (UpdateProductRow, error) {
+	row := q.db.QueryRow(ctx, updateProduct,
+		arg.ID,
+		arg.Name,
+		arg.Description,
+		arg.Price,
+		arg.StockOnHand,
+		arg.ImageUrl,
+		arg.CategoryID,
+	)
+	var i UpdateProductRow
+	err := row.Scan(
+		&i.ID,
+		&i.Name,
+		&i.Description,
+		&i.Price,
+		&i.StockOnHand,
+		&i.ImageUrl,
+		&i.CategoryID,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
 }

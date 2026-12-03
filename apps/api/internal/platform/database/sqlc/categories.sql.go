@@ -18,14 +18,14 @@ RETURNING id, name, description, created_at, updated_at
 `
 
 type CreateCategoryParams struct {
-	Name        pgtype.Text
-	Description pgtype.Text
+	Name        *string
+	Description *string
 }
 
 type CreateCategoryRow struct {
 	ID          int32
 	Name        string
-	Description pgtype.Text
+	Description *string
 	CreatedAt   pgtype.Timestamp
 	UpdatedAt   pgtype.Timestamp
 }
@@ -43,27 +43,30 @@ func (q *Queries) CreateCategory(ctx context.Context, arg CreateCategoryParams) 
 	return i, err
 }
 
-const deleteCategory = `-- name: DeleteCategory :exec
+const deleteCategory = `-- name: DeleteCategory :execrows
 UPDATE product_categories
-SET active = FALSE, updated_at = NOW()
-WHERE id = $1
+SET is_active = FALSE, updated_at = NOW()
+WHERE id = $1 AND is_active = TRUE
 `
 
-func (q *Queries) DeleteCategory(ctx context.Context, id int32) error {
-	_, err := q.db.Exec(ctx, deleteCategory, id)
-	return err
+func (q *Queries) DeleteCategory(ctx context.Context, id int32) (int64, error) {
+	result, err := q.db.Exec(ctx, deleteCategory, id)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
 }
 
 const getCategory = `-- name: GetCategory :one
 SELECT id, name, description, created_at, updated_at
 FROM product_categories
-WHERE active = TRUE AND id = $1
+WHERE is_active = TRUE AND id = $1
 `
 
 type GetCategoryRow struct {
 	ID          int32
 	Name        string
-	Description pgtype.Text
+	Description *string
 	CreatedAt   pgtype.Timestamp
 	UpdatedAt   pgtype.Timestamp
 }
@@ -84,7 +87,7 @@ func (q *Queries) GetCategory(ctx context.Context, id int32) (GetCategoryRow, er
 const listCategories = `-- name: ListCategories :many
 SELECT id, name, description, created_at, updated_at
 FROM product_categories 
-WHERE active = TRUE
+WHERE is_active = TRUE
 ORDER BY name ASC
 LIMIT $1 OFFSET $2
 `
@@ -97,7 +100,7 @@ type ListCategoriesParams struct {
 type ListCategoriesRow struct {
 	ID          int32
 	Name        string
-	Description pgtype.Text
+	Description *string
 	CreatedAt   pgtype.Timestamp
 	UpdatedAt   pgtype.Timestamp
 }
@@ -128,19 +131,22 @@ func (q *Queries) ListCategories(ctx context.Context, arg ListCategoriesParams) 
 	return items, nil
 }
 
-const updateCategory = `-- name: UpdateCategory :exec
+const updateCategory = `-- name: UpdateCategory :execrows
 UPDATE product_categories
 SET name = $2::text, description = $3::text, updated_at = NOW()
-WHERE id = $1
+WHERE id = $1 AND is_active = TRUE
 `
 
 type UpdateCategoryParams struct {
 	ID          int32
-	Name        pgtype.Text
-	Description pgtype.Text
+	Name        *string
+	Description *string
 }
 
-func (q *Queries) UpdateCategory(ctx context.Context, arg UpdateCategoryParams) error {
-	_, err := q.db.Exec(ctx, updateCategory, arg.ID, arg.Name, arg.Description)
-	return err
+func (q *Queries) UpdateCategory(ctx context.Context, arg UpdateCategoryParams) (int64, error) {
+	result, err := q.db.Exec(ctx, updateCategory, arg.ID, arg.Name, arg.Description)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
 }

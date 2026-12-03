@@ -43,21 +43,21 @@ tasks:
 
   migrate-up:
     desc: Run database migrations
-    dir: apps/api
+    dir: apps/api/internal/platform
     cmds:
-      - goose -dir db/migrations postgres "user=originlab password=password dbname=originlab sslmode=disable" up
+      - goose -dir database/migrations postgres "user=originlab password=password dbname=originlab sslmode=disable" up
 
   migrate-down:
     desc: Rollback database migrations
-    dir: apps/api
+    dir: apps/api/internal/platform
     cmds:
-      - goose -dir db/migrations postgres "user=originlab password=password dbname=originlab sslmode=disable" down
+      - goose -dir database/migrations postgres "user=originlab password=password dbname=originlab sslmode=disable" down
 
   migrate:create:
     desc: Create a new Goose SQL migration
-    dir: apps/api
+    dir: apps/api/internal/platform
     cmds:
-      - goose -dir db/migrations create {{.name}} sql
+      - goose -dir database/migrations create {{.name}} sql
 
   sqlc:
     desc: Generate Go code from SQL queries using sqlc

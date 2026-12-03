@@ -6,21 +6,21 @@ RETURNING id, name, description, created_at, updated_at;
 -- name: GetCategory :one
 SELECT id, name, description, created_at, updated_at
 FROM product_categories
-WHERE active = TRUE AND id = $1;
+WHERE is_active = TRUE AND id = $1;
 
 -- name: ListCategories :many
 SELECT id, name, description, created_at, updated_at
 FROM product_categories 
-WHERE active = TRUE
+WHERE is_active = TRUE
 ORDER BY name ASC
 LIMIT $1 OFFSET $2;
 
--- name: UpdateCategory :exec
+-- name: UpdateCategory :execrows
 UPDATE product_categories
 SET name = sqlc.narg('name')::text, description = sqlc.narg('description')::text, updated_at = NOW()
-WHERE id = $1;
+WHERE id = $1 AND is_active = TRUE;
 
--- name: DeleteCategory :exec
+-- name: DeleteCategory :execrows
 UPDATE product_categories
-SET active = FALSE, updated_at = NOW()
-WHERE id = $1;
+SET is_active = FALSE, updated_at = NOW()
+WHERE id = $1 AND is_active = TRUE;
