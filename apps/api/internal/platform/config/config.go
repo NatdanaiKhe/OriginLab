@@ -11,10 +11,16 @@ type Config struct {
 	LogLevel       string `env:"LOG_LEVEL" envDefault:"info"`
 	PORT           string `env:"PORT" envDefault:"8080"`
 	DatabaseConfig DatabaseConfig
+	AuthConfig     AuthConfig
 }
 
 type DatabaseConfig struct {
 	DATABASE_URL string `env:"DATABASE_URL,required"`
+}
+
+type AuthConfig struct {
+	JWTSecret string `env:"JWT_SECRET"`
+	ProjectID string `env:"AUTHCORE_PROJECT_ID"`
 }
 
 func LoadConfig() *Config {
@@ -28,6 +34,10 @@ func LoadConfig() *Config {
 		PORT:     getEnv("PORT", "8080"),
 		DatabaseConfig: DatabaseConfig{
 			DATABASE_URL: getEnv("DATABASE_URL", ""),
+		},
+		AuthConfig: AuthConfig{
+			JWTSecret: getEnv("JWT_SECRET", ""),
+			ProjectID: getEnv("AUTHCORE_PROJECT_ID", ""),
 		},
 	}
 }
